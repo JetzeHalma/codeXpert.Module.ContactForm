@@ -1,0 +1,284 @@
+@using System.Threading
+@using System.Globalization
+@using Oqtane
+@using codeXpert.Module.ContactForm.Services
+@using codeXpert.Module.ContactForm.Models
+
+@namespace codeXpert.Module.ContactForm
+@inherits ModuleBase
+@inject IContactFormService ContactFormService
+@inject ISettingService SettingService
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Index> Localizer
+
+<div class="mb-4" style="text-align: center;">@((MarkupString)_offer)</div>
+<form method="post" @ref="form" @formname="ContactForm" @onsubmit="SendMessage" data-enhance class="@(validated ? " was-validated" : "needs-validation")" novalidate>
+    <input type="hidden" name="__RequestVerificationToken" value="@SiteState.AntiForgeryToken" />
+    <div class="container">
+        <div class="row mb-1 align-items-center">
+            <Label Class="col-sm-3" For="field0" ResourceKey="Name" ResourceType="@resourceType" HelpText="Please enter your name">@Localizer["Name"]:</Label>
+            <div class="col-sm-9">
+                <input id="field0" name="field0" class="form-control" required placeholder="@Localizer["Name"]" @bind="@_field0" maxlength="50" />
+                <div class="invalid-feedback">@Localizer["Name.HelpText"]</div>
+            </div>
+        </div>
+        <div class="row mb-1 align-items-center">
+            <Label Class="col-sm-3" For="field1" ResourceKey="Email" ResourceType="@resourceType" HelpText="Please enter your email address">@Localizer["Email"]:</Label>
+            <div class="col-sm-9">
+                <input id="field1" type="email" name="field1" class="form-control" required placeholder="@Localizer["Email"]" @bind="@_field1" maxlength="50" />
+                <div class="invalid-feedback">@Localizer["Email.HelpText"]</div>
+            </div>
+        </div>
+        @if (SettingService.GetSetting(ModuleState.Settings, "ContactForm:Subject", "required") != "hidden")
+        {
+            <div class="row mb-1 align-items-center">
+                <Label Class="col-sm-3" For="field2" ResourceKey="Subject" ResourceType="@resourceType" HelpText="Please enter the subject of your inquiry">@Localizer["Subject"]:</Label>
+                <div class="col-sm-9">
+                    @if (SettingService.GetSetting(ModuleState.Settings, "ContactForm:Subject", "required") == "required")
+                    {
+                        <input id="field2" name="field2" class="form-control" required placeholder="@Localizer["Subject"]" @bind="@_field2" maxlength="100" />
+                    }
+                    else
+                    {
+                        <input id="field2" name="field2" class="form-control" placeholder="@Localizer["Subject"]" @bind="@_field2" maxlength="100" />
+                    }
+                    <div class="invalid-feedback">@Localizer["Subject.HelpText"]</div>
+                </div>
+            </div>
+        }
+        @if (SettingService.GetSetting(ModuleState.Settings, "ContactForm:Message", "required") != "hidden")
+        {
+            <div class="row mb-1 align-items-center">
+                <Label Class="col-sm-3" For="field3" ResourceKey="Message" ResourceType="@resourceType" HelpText="Please include a short message related to your inquiry">@Localizer["Message"]:</Label>
+                <div class="col-sm-9">
+                    @if (SettingService.GetSetting(ModuleState.Settings, "ContactForm:Message", "required") == "required")
+                    {
+                        <textarea id="field3" name="field3" class="form-control" required placeholder="@Localizer["Message"]" @bind="@_field3" rows="3" maxlength="1000"></textarea>
+                    }
+                    else
+                    {
+                        <textarea id="field3" name="field3" class="form-control" placeholder="@Localizer["Message"]" @bind="@_field3" rows="3" maxlength="1000"></textarea>                    
+                    }
+                    <div class="invalid-feedback">@Localizer["Message.HelpText"]</div>
+                </div>
+            </div>
+        }
+        <div class="row mb-1 align-items-center">
+            <Label Class="col-sm-3" For="field4" ResourceKey="Robot" ResourceType="@resourceType" HelpText="Hey need some...">@Localizer["Verification"]:</Label>
+            <div class="col-sm-9">
+                <input type="checkbox" id="field4" required name="field4" class="me-1" checked="@isChecked" onchange="@CheckBoxChanged">
+                <label class="form-check-label">@Localizer["Robot"]</label>
+                <div class="invalid-feedback">@Localizer["Robot.HelpText"]</div>
+            </div>
+        </div>
+    </div>
+    <br /><br />
+    <button type="submit" class="btn btn-primary">@Localizer["Submit"]</button>
+    <input type="hidden" id="field5" name="field5" @bind="@_field5" />
+    <input type="hidden" id="field6" name="field6" @bind="@_field6" />
+    <input type="hidden" id="field7" name="field7" @bind="@_field7" />
+</form>
+
+@code {
+    public override List<Resource> Resources => new List<Resource>()
+    {
+        new Resource { ResourceType = ResourceType.Stylesheet, Url = ModulePath() + "Module.css" },
+        new Resource { ResourceType = ResourceType.Script, Url = ModulePath() + "Module.js" }
+    };
+
+    private string resourceType = "codeXpert.Module.ContactForm.Index, codeXpert.Module.ContactForm.Client.Oqtane"; // for localization
+
+    public override string RenderMode => RenderModes.Static;
+
+    private ElementReference form;
+
+    [SupplyParameterFromForm(FormName = "ContactForm")]
+    public string Field0 { get => ""; set => _field0 = value; }
+
+    [SupplyParameterFromForm(FormName = "ContactForm")]
+    public string Field1 { get => ""; set => _field1 = value; }
+
+    [SupplyParameterFromForm(FormName = "ContactForm")]
+    public string Field2 { get => ""; set => _field2 = value; }
+
+    [SupplyParameterFromForm(FormName = "ContactForm")]
+    public string Field3 { get => ""; set => _field3 = value; }
+
+    [SupplyParameterFromForm(FormName = "ContactForm")]
+    public string Field5 { get => ""; set => _field5 = value; }
+
+    [SupplyParameterFromForm(FormName = "ContactForm")]
+    public string Field6 { get => ""; set => _field6 = value; }
+
+    [SupplyParameterFromForm(FormName = "ContactForm")]
+    public string Field7 { get => ""; set => _field7 = value; }
+
+    private string _offer = "";
+    private User _currentUser => PageState.User;
+
+    private bool validated = false;
+    private bool isChecked = false;
+
+    private string _field0 = string.Empty; // name
+    private string _field1 = string.Empty; // email
+    private string _field2 = string.Empty; // subject
+    private string _field3 = string.Empty; // message
+    private string _field5 = string.Empty; // validation
+    private string _field6 = "true"; // validation
+    private string _field7 = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+    private int _mintime = 5; // 5 second minimum
+    private int _maxtime = 3600; // 1 hour maximum
+
+    private string remoteIPAddress = string.Empty;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            remoteIPAddress = PageState.RemoteIPAddress;
+            _offer = SettingService.GetSetting(ModuleState.Settings, "ContactForm:Offer", "");
+            if (string.IsNullOrEmpty(_offer) && UserSecurity.IsAuthorized(PageState.User, RoleNames.Admin))
+            {
+                AddModuleMessage(Localizer["Configure"], MessageType.Warning);
+            }
+            if (_currentUser != null)
+            {
+                _field0 = _currentUser.DisplayName;
+                _field1 = _currentUser.Email;
+            }
+        }
+        catch (Exception ex)
+        {
+            await logger.LogError(ex, "Error Loading Contact Form {Error}", ex.Message);
+            AddModuleMessage(Localizer["Message.LoadError"], MessageType.Error);
+        }
+    }
+
+    private void CheckBoxChanged(ChangeEventArgs e){
+        if((bool)e.Value){
+            // _field6 = (new DateTimeOffset(DateTime.UtcNow).ToUnixTimeSeconds()).ToString();
+            isChecked = true;
+            _field6 = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+        } else {
+            _field6 = "false";
+            isChecked = false;
+        }
+    }
+
+    private async Task SendMessage()
+    {
+        validated = true;
+        var interop = new Oqtane.UI.Interop(JSRuntime);
+
+        // Form validation
+        if (await interop.FormValid(form)) 
+        {
+            // Email validation
+            if (Utilities.IsValidEmail(_field1))
+            {
+                // Bot validation
+                if (_field5.Length == 0 && _field6.Length == 19 && DateTime.TryParseExact(_field6, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime timestamp1) &&
+                  _field7.Length == 19 && DateTime.TryParseExact(_field7, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime timestamp2) &&
+                  (timestamp1 - timestamp2).TotalSeconds >= _mintime && (timestamp1 - timestamp2).TotalSeconds <= _maxtime &&
+                  (DateTime.UtcNow - timestamp2).TotalSeconds >= _mintime && (DateTime.UtcNow - timestamp2).TotalSeconds <= _maxtime)
+                {
+                    // Only allow visitors to submit a form once per day
+                    var settings = await SettingService.GetVisitorSettingsAsync(PageState.VisitorId);
+                    if (!settings.ContainsKey("SubmittedOn") || settings["SubmittedOn"] != DateTime.UtcNow.ToString("yyyy-MMM-dd"))
+                    {
+                        try
+                        {
+                            var delivery = SettingService.GetSetting(ModuleState.Settings, "ContactForm:Delivery", "email");
+                            var response = SettingService.GetSetting(ModuleState.Settings, "ContactForm:Response", "");
+
+                            var contactform = new ContactForm();
+                            contactform.SiteId = PageState.Site.SiteId;
+                            contactform.CreatedOn = DateTime.Now; ;
+                            contactform.IP_Address = remoteIPAddress;
+                            contactform.Name = _field0;
+                            contactform.Email = _field1;
+                            contactform.Subject = _field2;
+                            contactform.Message = _field3;
+                            contactform.Title = ModuleState.Title;
+                            contactform.Recipient = SettingService.GetSetting(ModuleState.Settings, "ContactForm:Recipient", "");
+                            contactform.Response = (delivery != "browser") ? response : "";
+                            contactform.VisitorId = PageState.VisitorId;
+
+                            await ContactFormService.AddContactFormAsync(contactform);
+
+                            SettingService.SetSetting(settings, "SubmittedOn", DateTime.UtcNow.ToString("yyyy-MMM-dd"));
+                            await SettingService.UpdateVisitorSettingsAsync(settings, PageState.VisitorId);
+
+                            if (this._currentUser != null)
+                            {
+                                _field0 = this._currentUser.DisplayName;
+                                _field1 = this._currentUser.Email;
+                            }
+                            else
+                            {
+                                _field0 = string.Empty;
+                                _field1 = string.Empty;
+                            }
+                            _field2 = string.Empty;
+                            _field3 = string.Empty;
+                            _field5 = string.Empty;
+                            _field6 = "true";
+                            _field7 = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+                            isChecked = false;
+                            validated = false;
+
+                            if (delivery != "email")
+                            {
+                                AddModuleMessage(response, MessageType.Success);
+                            }
+                            else
+                            {
+                                AddModuleMessage(Localizer["Message.Response"], MessageType.Success);
+                            }
+                        }
+                        catch
+                        {
+                            AddModuleMessage(Localizer["Message.SendError"], MessageType.Error);
+                        }
+                    }
+                    else
+                    {
+                        AddModuleMessage(Localizer["Message.Patient"], MessageType.Success);
+                    }
+                }
+                else
+                {
+                    // clear fields for bot
+                    if (this._currentUser != null)
+                    {
+                        _field0 = this._currentUser.DisplayName;
+                        _field1 = this._currentUser.Email;
+                    }
+                    else
+                    {
+                        _field0 = string.Empty;
+                        _field1 = string.Empty;
+                    }
+                    _field2 = string.Empty;
+                    _field3 = string.Empty;
+                    _field5 = string.Empty;
+                    _field6 = "false";
+                    _field7 = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+
+                    isChecked = false;
+                    validated = false;
+                }
+            }
+            else
+            {
+                AddModuleMessage(Localizer["Message.InvalidEmail"], MessageType.Warning);
+            }
+        }
+        else
+        {
+            AddModuleMessage(Localizer["Message.Required"], MessageType.Warning);
+        }
+    }
+}

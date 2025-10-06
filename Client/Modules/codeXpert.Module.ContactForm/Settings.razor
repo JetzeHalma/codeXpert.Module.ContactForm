@@ -1,0 +1,107 @@
+@namespace codeXpert.Module.ContactForm
+@using Oqtane
+@inherits ModuleBase
+@inject ISettingService SettingService
+@implements Oqtane.Interfaces.ISettingsControl
+@inject IStringLocalizer<Settings> Localizer
+@inject IStringLocalizer<SharedResources> SharedLocalizer
+
+<div class="container">
+    <div class="row mb-1 align-items-center">
+        <Label Class="col-sm-3" For="offer" ResourceKey="Offer" ResourceType="@resourceType" HelpText="Enter the specific offer you are making to the prospect">@Localizer["Offer"]: </Label>
+        <div class="col-sm-9">
+            <textarea id="offer" class="form-control" @bind="@_offer" rows="5"></textarea>
+        </div>
+    </div>
+    <div class="row mb-1 align-items-center">
+        <Label Class="col-sm-3" For="response" ResourceKey="Response" ResourceType="@resourceType" HelpText="Enter the response to provide to the prospect once they have provided the required information. This should include a Url to the asset they are requesting if applicable.">@Localizer["Response"]: </Label>
+        <div class="col-sm-9">
+            <textarea id="response" class="form-control" @bind="@_response" rows="5"></textarea>
+        </div>
+    </div>
+    <div class="row mb-1 align-items-center">
+        <Label Class="col-sm-3" For="delivery" ResourceKey="Delivery" ResourceType="@resourceType" HelpText="Indicate how the response should be delivered to the prospect">@Localizer["Delivery"]: </Label>
+        <div class="col-sm-9">
+            <select id="delivery" class="form-select" @bind="@_delivery">
+                <option value="email">@Localizer["Email"]</option>
+                <option value="browser">@Localizer["Web"]</option>
+                <option value="both">@Localizer["Both"]</option>
+            </select>
+        </div>
+    </div>
+    <div class="row mb-1 align-items-center">
+        <Label Class="col-sm-3" For="recipient" ResourceKey="Recipient" ResourceType="@resourceType" HelpText="Provide the email address of the person who should receive the contact form information">@Localizer["Recipient"]: </Label>
+        <div class="col-sm-9">
+            <input id="recipient" class="form-control" @bind="@_recipient" />
+        </div>
+    </div>
+    <div class="row mb-1 align-items-center">
+        <Label Class="col-sm-3" For="subject" ResourceKey="Subject" ResourceType="@resourceType" HelpText="Indicate if the subject entered by the user is required, optional or hidden">@Localizer["Subject"]: </Label>
+        <div class="col-sm-9">
+            <select id="subject" class="form-select" @bind="@_subject">
+                <option value="required">@Localizer["Required"]</option>
+                <option value="optional">@Localizer["Optional"]</option>
+                <option value="hidden">@Localizer["Hidden"]</option>
+            </select>
+        </div>
+    </div>
+    <div class="row mb-1 align-items-center">
+        <Label Class="col-sm-3" For="message" ResourceKey="Message" ResourceType="@resourceType" HelpText="Indicate if the message entered by the user is required, optional or hidden">@Localizer["Message"]: </Label>
+        <div class="col-sm-9">
+            <select id="message" class="form-select" @bind="@_message">
+                <option value="required">@Localizer["Required"]</option>
+                <option value="optional">@Localizer["Optional"]</option>
+                <option value="hidden">@Localizer["Hidden"]</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+@code {
+    public override string Title => "Contact Form Settings";
+
+    private string resourceType = "codeXpert.Module.ContactForm.Settings, codeXpert.Module.ContactForm.Client.Oqtane"; // for localization
+
+    string _offer = "";
+    string _response = "";
+    string _delivery = "email";
+    string _subject = "required";
+    string _recipient = "";
+    string _message = "required";
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            _offer = SettingService.GetSetting(ModuleState.Settings, "ContactForm:Offer", "");
+            _response = SettingService.GetSetting(ModuleState.Settings, "ContactForm:Response", "");
+            _delivery = SettingService.GetSetting(ModuleState.Settings, "ContactForm:Delivery", "email");
+            _recipient = SettingService.GetSetting(ModuleState.Settings, "ContactForm:Recipient", "");
+            _subject = SettingService.GetSetting(ModuleState.Settings, "ContactForm:Subject", "required");
+            _message = SettingService.GetSetting(ModuleState.Settings, "ContactForm:Message", "required");
+        }
+        catch (Exception ex)
+        {
+            AddModuleMessage(ex.Message, MessageType.Error);
+        }
+    }
+
+    public async Task UpdateSettings()
+    {
+        try
+        {
+            var settings = await SettingService.GetModuleSettingsAsync(ModuleState.ModuleId);
+            settings = SettingService.SetSetting(settings, "ContactForm:Offer", _offer, false);
+            settings = SettingService.SetSetting(settings, "ContactForm:Response", _response, false);
+            settings = SettingService.SetSetting(settings, "ContactForm:Delivery", _delivery, false);
+            settings = SettingService.SetSetting(settings, "ContactForm:Recipient", _recipient, false);
+            settings = SettingService.SetSetting(settings, "ContactForm:Subject", _subject, false);
+            settings = SettingService.SetSetting(settings, "ContactForm:Message", _message, false);
+            await SettingService.UpdateModuleSettingsAsync(settings, ModuleState.ModuleId);
+        }
+        catch (Exception ex)
+        {
+            AddModuleMessage(ex.Message, MessageType.Error);
+        }
+    }
+}

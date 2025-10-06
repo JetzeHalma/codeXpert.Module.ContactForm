@@ -4,9 +4,9 @@ This project is a Contact Form module for the Oqtane platform. The module enable
 
 ## Features
 
-- Contact Form UI
+- Contact Form
 - Server-side API for form submission (`ContactFormController`)
-- Notification system for new submissions
+- Oqtane internal notification system for new submissions
 - Visitor tracking and details
 - Integration with Oqtane framework repositories
 
@@ -19,12 +19,19 @@ This project is a Contact Form module for the Oqtane platform. The module enable
 
 ## Getting Started
 
+### Prerequisites
+
+- [.NET 9 SDK](https://dotnet.microsoft.com/download/dotnet/9.0)
+- Visual Studio 2022 or later
+- Oqtane framework dependencies
+
+### Installation
+
 1. **Clone the repository**  
 2. **Restore dependencies** 
 Open the solution in Visual Studio 2022 and restore NuGet packages.
-
 3. **Build and run**  
-Build the solution and run the project. The contact form will be available in the Blazor client.
+Build the solution and run the project. The contact form will be available as Oqtane module.
 
 ## Usage
 

@@ -1,8 +1,7 @@
 @using System.Threading
-@using System.Globalization
-@using Oqtane
 @using codeXpert.Module.ContactForm.Services
 @using codeXpert.Module.ContactForm.Models
+@using System.Globalization
 
 @namespace codeXpert.Module.ContactForm
 @inherits ModuleBase
@@ -13,7 +12,7 @@
 
 <div class="mb-4" style="text-align: center;">@((MarkupString)_offer)</div>
 <form method="post" @ref="form" @formname="ContactForm" @onsubmit="SendMessage" data-enhance class="@(validated ? " was-validated" : "needs-validation")" novalidate>
-    <input type="hidden" name="__RequestVerificationToken" value="@SiteState.AntiForgeryToken" />
+    <input type="hidden" name="@Constants.RequestVerificationToken" value="@SiteState.AntiForgeryToken" />
     <div class="container">
         <div class="row mb-1 align-items-center">
             <Label Class="col-sm-3" For="field0" ResourceKey="Name" ResourceType="@resourceType" HelpText="Please enter your name">@Localizer["Name"]:</Label>
@@ -29,6 +28,12 @@
                 <div class="invalid-feedback">@Localizer["Email.HelpText"]</div>
             </div>
         </div>
+
+        @* Honeypot field for bot protection *@
+        <div style="position: absolute; left: -5000px;" aria-hidden="true">
+            <input type="text" name="fax" tabindex="-1" @bind="@_field4" />
+        </div>
+
         @if (SettingService.GetSetting(ModuleState.Settings, "ContactForm:Subject", "required") != "hidden")
         {
             <div class="row mb-1 align-items-center">
@@ -66,7 +71,7 @@
         <div class="row mb-1 align-items-center">
             <Label Class="col-sm-3" For="field4" ResourceKey="Robot" ResourceType="@resourceType" HelpText="Hey need some...">@Localizer["Verification"]:</Label>
             <div class="col-sm-9">
-                <input type="checkbox" id="field4" required name="field4" class="me-1" checked="@isChecked" onchange="@CheckBoxChanged">
+                <input type="checkbox" id="field4" name="field4" class="me-1" value="@isChecked" onclick="document.getElementById('field6').value = (new Date()).toISOString().slice(0,19).replace('T',' ')">
                 <label class="form-check-label">@Localizer["Robot"]</label>
                 <div class="invalid-feedback">@Localizer["Robot.HelpText"]</div>
             </div>
@@ -105,6 +110,9 @@
     public string Field3 { get => ""; set => _field3 = value; }
 
     [SupplyParameterFromForm(FormName = "ContactForm")]
+    public string Field4 { get => ""; set => _field4 = value; }
+
+    [SupplyParameterFromForm(FormName = "ContactForm")]
     public string Field5 { get => ""; set => _field5 = value; }
 
     [SupplyParameterFromForm(FormName = "ContactForm")]
@@ -123,6 +131,7 @@
     private string _field1 = string.Empty; // email
     private string _field2 = string.Empty; // subject
     private string _field3 = string.Empty; // message
+    private string _field4 = string.Empty; // Honeypot
     private string _field5 = string.Empty; // validation
     private string _field6 = "true"; // validation
     private string _field7 = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
@@ -155,27 +164,19 @@
         }
     }
 
-    private void CheckBoxChanged(ChangeEventArgs e){
-        if((bool)e.Value){
-            // _field6 = (new DateTimeOffset(DateTime.UtcNow).ToUnixTimeSeconds()).ToString();
-            isChecked = true;
-            _field6 = DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
-        } else {
-            _field6 = "false";
-            isChecked = false;
-        }
-    }
-
     private async Task SendMessage()
     {
-        validated = true;
-        var interop = new Oqtane.UI.Interop(JSRuntime);
+        validated = true;    
 
         // Form validation
-        if (await interop.FormValid(form)) 
+        if (!string.IsNullOrEmpty(_field0) && !string.IsNullOrEmpty(_field1) && Utilities.IsValidEmail(_field1))
         {
-            // Email validation
-            if (Utilities.IsValidEmail(_field1))
+            if (SettingService.GetSetting(ModuleState.Settings, "ContactForm:Message", "required") == "required")
+            {
+                validated = !string.IsNullOrEmpty(_field3);
+            }
+            // Message validation
+            if (validated)
             {
                 // Bot validation
                 if (_field5.Length == 0 && _field6.Length == 19 && DateTime.TryParseExact(_field6, "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime timestamp1) &&
@@ -273,12 +274,12 @@
             }
             else
             {
-                AddModuleMessage(Localizer["Message.InvalidEmail"], MessageType.Warning);
+                AddModuleMessage(Localizer["Message.Required"], MessageType.Warning);
             }
         }
         else
         {
-            AddModuleMessage(Localizer["Message.Required"], MessageType.Warning);
+            AddModuleMessage(Localizer["Message.InvalidEmail"], MessageType.Warning);
         }
     }
 }

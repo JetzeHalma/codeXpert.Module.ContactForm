@@ -16,6 +16,15 @@ namespace codeXpert.Module.ContactForm.Models
         public string Recipient { get; set; }
         public string Response { get; set; }
         public string IP_Address { get; set; }
+
+        [NotMapped]
+        public string Fax { get; set; } // Honeypot field
+
+        [NotMapped]
+        public string SendToEmail { get; set; } // Honeypot field
+        [NotMapped]
+        public string SendToName { get; set; } // Honeypot field
+
         public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
     }
 }

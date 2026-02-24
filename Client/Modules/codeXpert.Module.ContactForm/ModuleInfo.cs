@@ -9,9 +9,9 @@ namespace codeXpert.Module.ContactForm
         {
             Name = "Contact Form",
             Description = "Contact Form with translation support",
-            Version = "1.0.0",
-            ServerManagerType = "codeXpert.Module.ContactForm.Manager.ContactFormManager, codeXpert.Module.ContactForm.Server.Oqtane",
-            ReleaseVersions = "1.0.0",
+            Version = "6.2.0",
+            SettingsType = "codeXpert.Module.ContactForm.Settings, codeXpert.Module.ContactForm.Client.Oqtane",
+            ReleaseVersions = "6.2.0",
             Dependencies = "codeXpert.Module.ContactForm.Shared.Oqtane",
             PackageName = "codeXpert.Module.ContactForm" 
         };
